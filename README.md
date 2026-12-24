@@ -1,0 +1,2 @@
+# opentrade
+auto trade
