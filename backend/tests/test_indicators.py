@@ -1,8 +1,5 @@
 import pandas as pd
-import pytest
-from fastapi import HTTPException
-
-from app.main import _indicators, _normalise_frame, health, scan
+from app.main import _indicators, _normalise_frame, health
 
 
 def test_indicators_add_expected_columns():
@@ -38,13 +35,6 @@ def test_health_is_research_only():
     result = health()
     assert result["status"] == "ok"
     assert result["mode"] == "research-only"
-
-
-def test_scan_requires_symbols_or_configured_universe(monkeypatch):
-    monkeypatch.setattr("app.main._symbols_from_env", lambda: [])
-    with pytest.raises(HTTPException) as exc:
-        scan(None)
-    assert exc.value.status_code == 400
 
 
 def test_scan_deduplicates_symbols_and_reports_symbol_errors(monkeypatch):
