@@ -128,7 +128,7 @@ def scan(symbols: list[str] | None = Query(default=None, max_length=500)) -> dic
             errors.append({"symbol": symbol, "error": str(exc)})
     return {
         "source": "Yahoo Finance", "timeframe": INTERVAL,
-        "generated_at_ist": datetime.now().astimezone().isoformat(),
+        "generated_at_ist": pd.Timestamp.now(tz=IST).isoformat(),
         "results": results, "errors": errors,
         "note": "Research references only; Yahoo data may be delayed or incomplete. No orders are placed.",
     }
