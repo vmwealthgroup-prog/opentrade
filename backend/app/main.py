@@ -129,9 +129,23 @@ def universe() -> dict[str, Any]:
 
 @app.get("/scan")
 def scan(symbols: list[str] | None = Query(default=None, max_length=500)) -> dict[str, Any]:
-    selected = [s.strip().upper() for s in (symbols or _symbols_from_env()) if s.strip()]
+    universe_count = None
+    universe_source = "explicit_symbols"
+    if symbols is not None:
+        selected = [s.strip().upper() for s in symbols if s.strip()]
+    elif _symbols_from_env():
+        selected = _symbols_from_env()
+        universe_source = "VIRA_SYMBOLS configuration"
+    else:
+        try:
+            discovered = load_equity_fno_universe()
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"F&O universe refresh failed: {exc}") from exc
+        selected = [item["yahoo_symbol_candidate"] for item in discovered["symbols"]]
+        universe_count = discovered["count"]
+        universe_source = discovered["source"]
     if not selected:
-        raise HTTPException(status_code=400, detail="Pass symbols or configure VIRA_SYMBOLS in backend/.env")
+        raise HTTPException(status_code=400, detail="No symbols available to scan")
     if len(selected) > 500:
         raise HTTPException(status_code=400, detail="Maximum 500 symbols per request")
     results, errors = [], []
@@ -143,6 +157,9 @@ def scan(symbols: list[str] | None = Query(default=None, max_length=500)) -> dic
     return {
         "source": "Yahoo Finance", "timeframe": INTERVAL,
         "generated_at_ist": pd.Timestamp.now(tz=IST).isoformat(),
+        "universe_source": universe_source, "universe_count": universe_count,
+        "attempted_count": len(dict.fromkeys(selected)),
+        "verified_data_count": len(results), "error_count": len(errors),
         "results": results, "errors": errors,
         "note": "Research references only; Yahoo data may be delayed or incomplete. No orders are placed.",
     }
