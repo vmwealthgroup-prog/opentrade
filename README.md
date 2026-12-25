@@ -43,3 +43,16 @@ Yahoo Finance availability, symbol mapping, timestamps, and intraday history can
 pip install -r requirements-dev.txt
 pytest -q
 ```
+
+
+### Discover the current stock F&O universe
+
+Start the API from the `backend` directory, then request:
+
+```text
+GET http://127.0.0.1:8010/universe
+```
+
+The endpoint joins active NSE F&O underlyings from the FYERS public symbol master with active NSE cash-equity (`-EQ`) entries. It returns candidate Yahoo Finance tickers (for example, `SYMBOL.NS`), the source master update dates, and an explicit `candidate_not_yahoo_verified` status. A candidate is not a verified Yahoo mapping: scan results are only reportable after Yahoo returns enough completed, fresh candles. If either master cannot be refreshed or the join is empty, the endpoint returns an error rather than a partial universe.
+
+FYERS symbol-master files are a third-party instrument reference, not an NSE-hosted feed. Yahoo Finance data may be delayed or incomplete.
