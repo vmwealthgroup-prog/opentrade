@@ -20,7 +20,7 @@ def _download_master(url: str, timeout: int = 20) -> dict[str, Any]:
 
 def _active(value: Any) -> bool:
     try:
-        return int(value.get("tradeStatus", 1)) == 1
+        return int(value.get("tradeStatus", 0)) == 1
     except (TypeError, ValueError, AttributeError):
         return False
 
