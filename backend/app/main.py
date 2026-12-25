@@ -157,7 +157,7 @@ def scan(symbols: list[str] | None = Query(default=None, max_length=500)) -> dic
         ]
         universe_count = discovered["count"]
         universe_source = discovered["source"]
-    if not selected:
+    if not selected and not mapping_errors:
         raise HTTPException(status_code=400, detail="No symbols available to scan")
     if len(selected) > 500:
         raise HTTPException(status_code=400, detail="Maximum 500 symbols per request")
