@@ -28,3 +28,89 @@ def test_universe_ignores_inactive_cash_symbols_and_non_eq_tickers():
         "NSE:XYZ-INDEX": {"exSymbol": "XYZ", "tradeStatus": 1, "exchangeName": "NSE"},
     }
     assert build_equity_fno_universe(fo, cm) == []
+
+
+def test_combined_universe_merges_github_and_fyers(monkeypatch):
+    from app import universe
+
+    monkeypatch.setattr(
+        universe,
+        "_download_github_symbols",
+        lambda: {
+            "source": "public GitHub",
+            "release_tag": "latest",
+            "published_at": "2026-12-01T00:00:00Z",
+            "asset_name": "derivatives_symbols.218.csv",
+            "symbols": ["RELIANCE", "TCS"],
+        },
+    )
+    monkeypatch.setattr(
+        universe,
+        "_download_master",
+        lambda url: (
+            {
+                "FUT": {
+                    "underSym": "INFY",
+                    "tradeStatus": 1,
+                    "exchangeName": "NSE",
+                }
+            }
+            if url == universe.FYERS_FO_MASTER_URL
+            else {
+                "INFY-EQ": {
+                    "exSymbol": "INFY",
+                    "tradeStatus": 1,
+                    "exchangeName": "NSE",
+                }
+            }
+        ),
+    )
+
+    result = universe.load_equity_fno_universe()
+    by_symbol = {item["symbol"]: item for item in result["symbols"]}
+    assert set(by_symbol) == {"INFY", "RELIANCE", "TCS"}
+    assert by_symbol["INFY"]["membership_sources"] == ["FYERS"]
+    assert by_symbol["RELIANCE"]["membership_sources"] == ["GitHub"]
+    assert result["sources"]["github"]["status"] == "ok"
+    assert result["sources"]["fyers"]["status"] == "ok"
+
+
+def test_combined_universe_uses_github_when_fyers_fails(monkeypatch):
+    from app import universe
+
+    monkeypatch.setattr(
+        universe,
+        "_download_github_symbols",
+        lambda: {
+            "source": "public GitHub",
+            "release_tag": "latest",
+            "published_at": None,
+            "asset_name": "derivatives_symbols.csv",
+            "symbols": ["RELIANCE"],
+        },
+    )
+
+    def fail_master(url):
+        raise OSError("FYERS unavailable")
+
+    monkeypatch.setattr(universe, "_download_master", fail_master)
+    result = universe.load_equity_fno_universe()
+    assert result["count"] == 1
+    assert result["symbols"][0]["symbol"] == "RELIANCE"
+    assert result["sources"]["fyers"]["status"] == "error"
+
+
+def test_combined_universe_fails_only_when_both_sources_fail(monkeypatch):
+    from app import universe
+
+    monkeypatch.setattr(
+        universe, "_download_github_symbols",
+        lambda: (_ for _ in ()).throw(OSError("GitHub unavailable")),
+    )
+    monkeypatch.setattr(
+        universe, "_download_master",
+        lambda url: (_ for _ in ()).throw(OSError("FYERS unavailable")),
+    )
+    import pytest
+    with pytest.raises(ValueError, match="All public F&O universe sources failed"):
+        universe.load_equity_fno_universe()
