@@ -1,5 +1,5 @@
 import pandas as pd
-from app.main import _indicators, _normalise_frame, health
+from app.main import _indicators, _normalise_frame, health, scan
 
 
 def test_indicators_add_expected_columns():
