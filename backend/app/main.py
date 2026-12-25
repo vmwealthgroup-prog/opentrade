@@ -131,6 +131,7 @@ def universe() -> dict[str, Any]:
 def scan(symbols: list[str] | None = Query(default=None, max_length=500)) -> dict[str, Any]:
     universe_count = None
     universe_source = "explicit_symbols"
+    mapping_errors: list[dict[str, str]] = []
     if symbols is not None:
         selected = [s.strip().upper() for s in symbols if s.strip()]
     elif _symbols_from_env():
@@ -141,7 +142,19 @@ def scan(symbols: list[str] | None = Query(default=None, max_length=500)) -> dic
             discovered = load_equity_fno_universe()
         except Exception as exc:
             raise HTTPException(status_code=502, detail=f"F&O universe refresh failed: {exc}") from exc
-        selected = [item["yahoo_symbol_candidate"] for item in discovered["symbols"]]
+        selected = [
+            item["yahoo_symbol_candidate"]
+            for item in discovered["symbols"]
+            if item.get("yahoo_symbol_candidate")
+        ]
+        mapping_errors = [
+            {
+                "symbol": item["symbol"],
+                "error": "Yahoo ticker mapping unresolved; upstream GitHub symbol is sanitized.",
+            }
+            for item in discovered["symbols"]
+            if not item.get("yahoo_symbol_candidate")
+        ]
         universe_count = discovered["count"]
         universe_source = discovered["source"]
     if not selected:
@@ -159,7 +172,8 @@ def scan(symbols: list[str] | None = Query(default=None, max_length=500)) -> dic
         "generated_at_ist": pd.Timestamp.now(tz=IST).isoformat(),
         "universe_source": universe_source, "universe_count": universe_count,
         "attempted_count": len(dict.fromkeys(selected)),
-        "verified_data_count": len(results), "error_count": len(errors),
-        "results": results, "errors": errors,
+        "verified_data_count": len(results), "error_count": len(errors) + len(mapping_errors),
+        "mapping_error_count": len(mapping_errors),
+        "results": results, "errors": errors + mapping_errors,
         "note": "Research references only; Yahoo data may be delayed or incomplete. No orders are placed.",
     }
