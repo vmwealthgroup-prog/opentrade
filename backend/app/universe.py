@@ -11,6 +11,9 @@ FYERS_FO_MASTER_URL = "https://public.fyers.in/sym_details/NSE_FO_sym_master.jso
 FYERS_CM_MASTER_URL = "https://public.fyers.in/sym_details/NSE_CM_sym_master.json"
 GITHUB_RELEASE_API = "https://api.github.com/repos/MaheshTechnicals/FNO-Stocks-list/releases/latest"
 
+# Reverse only known upstream TradingView sanitizations; never guess.
+GITHUB_YAHOO_ALIASES = {"BAJAJ_AUTO": "BAJAJ-AUTO", "M_M": "M&M", "NAM_INDIA": "NAM-INDIA", "L_T": "L&T"}
+
 
 def _read_url(url: str, timeout: int = 20, accept: str = "*/*") -> bytes:
     request = Request(
@@ -129,11 +132,13 @@ def load_equity_fno_universe() -> dict[str, Any]:
     try:
         github = _download_github_symbols()
         for symbol in github["symbols"]:
+            yahoo_underlying = GITHUB_YAHOO_ALIASES.get(symbol, symbol)
+            unresolved = "_" in symbol and symbol not in GITHUB_YAHOO_ALIASES
             merged[symbol] = {
                 "symbol": symbol,
-                "yahoo_symbol_candidate": f"{symbol}.NS",
+                "yahoo_symbol_candidate": None if unresolved else f"{yahoo_underlying}.NS",
                 "membership_sources": ["GitHub"],
-                "mapping_status": "candidate_not_yahoo_verified",
+                "mapping_status": "unresolved_github_sanitization" if unresolved else "candidate_not_yahoo_verified",
             }
         source_status["github"] = {
             "status": "ok",
@@ -157,6 +162,8 @@ def load_equity_fno_universe() -> dict[str, Any]:
             if symbol in merged:
                 merged[symbol]["membership_sources"].append("FYERS")
                 merged[symbol]["cash_master_ticker"] = item["cash_master_ticker"]
+                merged[symbol]["yahoo_symbol_candidate"] = item["yahoo_symbol_candidate"]
+                merged[symbol]["mapping_status"] = item["mapping_status"]
             else:
                 merged[symbol] = item
         dates = sorted({
