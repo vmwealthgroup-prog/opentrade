@@ -4,7 +4,7 @@ Research-first market intelligence and signal-scanning platform for NSE F&O equi
 
 ## Current scope
 - Yahoo Finance market-data adapter (indicative data; not an exchange/broker feed).
-- Completed 5-minute candle processing.
+- Completed 5-minute candle processing; candles older than 20 minutes are rejected as stale.
 - EMA 20 / EMA 200 crossover with ADX(14), +DI / -DI confirmation.
 - ATR-based reference stop-loss and target levels.
 - Research-only: this service does not place orders or connect to a broker.
@@ -36,7 +36,7 @@ Set `VIRA_SYMBOLS` in `.env` to a comma-separated Yahoo ticker list to use the c
 A bullish signal requires a fresh EMA20 cross above EMA200 on completed 5-minute candles, ADX(14) above the configured threshold, and +DI above -DI. Bearish logic is the inverse. Entry is the latest completed candle close; stop and target references use ATR(14). These are analytical reference levels, not execution prices or recommendations.
 
 ## Data and risk notes
-Yahoo Finance availability, symbol mapping, timestamps, and intraday history can vary. The API reports provider errors per symbol and does not infer missing prices. Validate any result independently before use. No order placement, live trading, profit guarantee, or investment advice is provided.
+Yahoo Finance availability, symbol mapping, timestamps, and intraday history can vary. The scanner rejects a signal when its latest completed candle is more than 20 minutes old; this deliberately suppresses stale signals outside active market data periods. The API reports provider errors per symbol and does not infer missing prices. Validate any result independently before use. No order placement, live trading, profit guarantee, or investment advice is provided.
 
 ## Tests
 ```bash
