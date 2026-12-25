@@ -43,7 +43,7 @@ def test_health_is_research_only():
 def test_scan_requires_symbols_or_configured_universe(monkeypatch):
     monkeypatch.setattr("app.main._symbols_from_env", lambda: [])
     with pytest.raises(HTTPException) as exc:
-        scan()
+        scan(None)
     assert exc.value.status_code == 400
 
 
