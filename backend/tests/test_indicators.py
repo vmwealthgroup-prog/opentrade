@@ -60,3 +60,16 @@ def test_scan_deduplicates_symbols_and_reports_symbol_errors(monkeypatch):
     assert calls == ["RELIANCE.NS", "BAD.NS"]
     assert len(result["results"]) == 1
     assert result["errors"][0]["symbol"] == "BAD.NS"
+
+
+def test_normalise_keeps_only_completed_candles():
+    now = pd.Timestamp.now(tz="Asia/Kolkata").floor("5min")
+    idx = pd.DatetimeIndex([now - pd.Timedelta(minutes=10), now - pd.Timedelta(minutes=5), now])
+    frame = pd.DataFrame({
+        "Open": [10, 11, 12], "High": [11, 12, 13],
+        "Low": [9, 10, 11], "Close": [10.5, 11.5, 12.5],
+        "Volume": [100, 100, 100],
+    }, index=idx)
+    result = _normalise_frame(frame)
+    assert len(result) == 2
+    assert result.index[-1] == now - pd.Timedelta(minutes=5)
