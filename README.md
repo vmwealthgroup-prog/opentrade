@@ -30,7 +30,7 @@ Example scan:
 GET /scan?symbols=RELIANCE.NS&symbols=HDFCBANK.NS
 ```
 
-Leave `VIRA_SYMBOLS` blank to scan the dynamically discovered stock F&O universe. The `/scan` endpoint then attempts every candidate Yahoo `.NS` ticker and reports successful fresh-data analyses separately from symbol/data errors. Set `VIRA_SYMBOLS` to a comma-separated list only when you intentionally want a manual override. The returned attempted/verified/error counts make partial coverage explicit; failed symbols are never silently treated as no-signal.
+Leave `VIRA_SYMBOLS` blank to scan the merged public F&O universe. The API combines the latest CSV release from [MaheshTechnicals/FNO-Stocks-list](https://github.com/MaheshTechnicals/FNO-Stocks-list) with active stock underlyings joined from FYERS public NSE F&O and cash masters. It uses the union of both lists; if one source is unavailable, the other can still provide the universe. The `/scan` endpoint attempts each candidate Yahoo `.NS` ticker and reports successful fresh-data analyses separately from symbol/data errors. Set `VIRA_SYMBOLS` to a comma-separated list only for a manual override. The returned attempted/verified/error counts make partial coverage explicit; failed symbols are never silently treated as no-signal.
 
 ## Signal rules
 A bullish signal requires a fresh EMA20 cross above EMA200 on completed 5-minute candles, ADX(14) above the configured threshold, and +DI above -DI. Bearish logic is the inverse. Entry is the latest completed candle close; stop and target references use ATR(14). These are analytical reference levels, not execution prices or recommendations.
