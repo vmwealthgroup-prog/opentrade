@@ -1,2 +1,45 @@
-# opentrade
-auto trade
+# VM VIRA ALGO — OpenTrade
+
+Research-first market intelligence and signal-scanning platform for NSE F&O equities.
+
+## Current scope
+- Yahoo Finance market-data adapter (indicative data; not an exchange/broker feed).
+- Completed 5-minute candle processing.
+- EMA 20 / EMA 200 crossover with ADX(14), +DI / -DI confirmation.
+- ATR-based reference stop-loss and target levels.
+- Research-only: this service does not place orders or connect to a broker.
+- No fabricated signals: symbols with missing, stale, or insufficient candles return an explicit error.
+
+## Run locally
+Python 3.11+ is recommended.
+
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8010
+```
+
+Open `http://127.0.0.1:8010/health` or `http://127.0.0.1:8010/docs`.
+
+Example scan:
+```
+GET /scan?symbols=RELIANCE.NS&symbols=HDFCBANK.NS
+```
+
+Set `VIRA_SYMBOLS` in `.env` to a comma-separated Yahoo ticker list to use the configured universe. The full current NSE F&O universe and ticker mapping must be verified and maintained before claiming complete F&O coverage.
+
+## Signal rules
+A bullish signal requires a fresh EMA20 cross above EMA200 on completed 5-minute candles, ADX(14) above the configured threshold, and +DI above -DI. Bearish logic is the inverse. Entry is the latest completed candle close; stop and target references use ATR(14). These are analytical reference levels, not execution prices or recommendations.
+
+## Data and risk notes
+Yahoo Finance availability, symbol mapping, timestamps, and intraday history can vary. The API reports provider errors per symbol and does not infer missing prices. Validate any result independently before use. No order placement, live trading, profit guarantee, or investment advice is provided.
+
+## Tests
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+```
