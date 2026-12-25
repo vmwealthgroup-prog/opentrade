@@ -30,7 +30,7 @@ Example scan:
 GET /scan?symbols=RELIANCE.NS&symbols=HDFCBANK.NS
 ```
 
-Set `VIRA_SYMBOLS` in `.env` to a comma-separated Yahoo ticker list to use the configured universe. The full current NSE F&O universe and ticker mapping must be verified and maintained before claiming complete F&O coverage.
+Leave `VIRA_SYMBOLS` blank to scan the dynamically discovered stock F&O universe. The `/scan` endpoint then attempts every candidate Yahoo `.NS` ticker and reports successful fresh-data analyses separately from symbol/data errors. Set `VIRA_SYMBOLS` to a comma-separated list only when you intentionally want a manual override. The returned attempted/verified/error counts make partial coverage explicit; failed symbols are never silently treated as no-signal.
 
 ## Signal rules
 A bullish signal requires a fresh EMA20 cross above EMA200 on completed 5-minute candles, ADX(14) above the configured threshold, and +DI above -DI. Bearish logic is the inverse. Entry is the latest completed candle close; stop and target references use ATR(14). These are analytical reference levels, not execution prices or recommendations.
