@@ -114,3 +114,30 @@ def test_combined_universe_fails_only_when_both_sources_fail(monkeypatch):
     import pytest
     with pytest.raises(ValueError, match="All public F&O universe sources failed"):
         universe.load_equity_fno_universe()
+
+
+def test_github_sanitized_symbols_are_not_guessed_as_yahoo_tickers(monkeypatch):
+    from app import universe
+
+    monkeypatch.setattr(
+        universe,
+        "_download_github_symbols",
+        lambda: {
+            "source": "public GitHub",
+            "release_tag": "latest",
+            "published_at": None,
+            "asset_name": "derivatives_symbols.csv",
+            "symbols": ["BAJAJ_AUTO", "M_M", "UNKNOWN_CO"],
+        },
+    )
+    monkeypatch.setattr(
+        universe,
+        "_download_master",
+        lambda url: (_ for _ in ()).throw(OSError("FYERS unavailable")),
+    )
+    result = universe.load_equity_fno_universe()
+    by_symbol = {item["symbol"]: item for item in result["symbols"]}
+    assert by_symbol["BAJAJ_AUTO"]["yahoo_symbol_candidate"] == "BAJAJ-AUTO.NS"
+    assert by_symbol["M_M"]["yahoo_symbol_candidate"] == "M&M.NS"
+    assert by_symbol["UNKNOWN_CO"]["yahoo_symbol_candidate"] is None
+    assert by_symbol["UNKNOWN_CO"]["mapping_status"] == "unresolved_github_sanitization"
