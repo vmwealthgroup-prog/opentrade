@@ -8,6 +8,8 @@ import yfinance as yf
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 
+from app.universe import load_equity_fno_universe
+
 load_dotenv()
 app = FastAPI(title="VM VIRA ALGO API", version="0.1.0")
 IST = "Asia/Kolkata"
@@ -114,6 +116,15 @@ def analyse_symbol(symbol: str, adx_min: float | None = None) -> dict[str, Any]:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "VM VIRA ALGO API", "mode": "research-only"}
+
+
+@app.get("/universe")
+def universe() -> dict[str, Any]:
+    """Return the current stock F&O universe and unverified Yahoo ticker candidates."""
+    try:
+        return load_equity_fno_universe()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"F&O universe refresh failed: {exc}") from exc
 
 
 @app.get("/scan")
