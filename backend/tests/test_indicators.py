@@ -1,6 +1,8 @@
 import pandas as pd
+import pytest
+from fastapi import HTTPException
 
-from app.main import _indicators, _normalise_frame
+from app.main import _indicators, _normalise_frame, health, scan
 
 
 def test_indicators_add_expected_columns():
@@ -19,3 +21,42 @@ def test_indicators_add_expected_columns():
 
 def test_normalise_rejects_empty_frame():
     assert _normalise_frame(pd.DataFrame()).empty
+
+
+def test_normalise_handles_yahoo_multiindex_columns():
+    idx = pd.date_range("2026-01-01", periods=3, freq="5min", tz="UTC")
+    columns = pd.MultiIndex.from_product(
+        [["Open", "High", "Low", "Close", "Volume"], ["TEST.NS"]]
+    )
+    frame = pd.DataFrame([[10, 11, 9, 10.5, 100]] * 3, index=idx, columns=columns)
+    result = _normalise_frame(frame)
+    assert list(result.columns) == ["Open", "High", "Low", "Close", "Volume"]
+    assert str(result.index.tz) == "Asia/Kolkata"
+
+
+def test_health_is_research_only():
+    result = health()
+    assert result["status"] == "ok"
+    assert result["mode"] == "research-only"
+
+
+def test_scan_requires_symbols_or_configured_universe(monkeypatch):
+    monkeypatch.setattr("app.main._symbols_from_env", lambda: [])
+    with pytest.raises(HTTPException) as exc:
+        scan()
+    assert exc.value.status_code == 400
+
+
+def test_scan_deduplicates_symbols_and_reports_symbol_errors(monkeypatch):
+    calls = []
+    def fake_analyse(symbol):
+        calls.append(symbol)
+        if symbol == "BAD.NS":
+            raise ValueError("No data")
+        return {"symbol": symbol, "signal": "NO_SIGNAL"}
+
+    monkeypatch.setattr("app.main.analyse_symbol", fake_analyse)
+    result = scan(["reliance.ns", "RELIANCE.NS", "bad.ns"])
+    assert calls == ["RELIANCE.NS", "BAD.NS"]
+    assert len(result["results"]) == 1
+    assert result["errors"][0]["symbol"] == "BAD.NS"
