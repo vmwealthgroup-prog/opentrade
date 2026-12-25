@@ -13,6 +13,7 @@ app = FastAPI(title="VM VIRA ALGO API", version="0.1.0")
 IST = "Asia/Kolkata"
 INTERVAL = "5m"
 CANDLE = pd.Timedelta(minutes=5)
+MAX_CANDLE_AGE = pd.Timedelta(minutes=20)
 
 
 def _symbols_from_env() -> list[str]:
@@ -80,6 +81,9 @@ def analyse_symbol(symbol: str, adx_min: float | None = None) -> dict[str, Any]:
     if len(data) < 2:
         raise ValueError("Insufficient indicator history")
     prev, last = data.iloc[-2], data.iloc[-1]
+    age = pd.Timestamp.now(tz=IST) - last.name
+    if age > MAX_CANDLE_AGE:
+        raise ValueError(f"Latest completed candle is stale ({int(age.total_seconds() // 60)} minutes old)")
     bull_cross = prev.ema20 <= prev.ema200 and last.ema20 > last.ema200
     bear_cross = prev.ema20 >= prev.ema200 and last.ema20 < last.ema200
     direction = None
