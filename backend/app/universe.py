@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from datetime import datetime, timezone
 from typing import Any
 from urllib.request import Request, urlopen
@@ -56,7 +57,7 @@ def _download_github_symbols(timeout: int = 20) -> dict[str, Any]:
     for row in reader:
         raw = row.get("Symbol") or row.get("symbol")
         symbol = str(raw or "").strip().upper()
-        if symbol and symbol != "SYMBOL" and symbol.replace("-", "").replace("&", "").isalnum():
+        if symbol and symbol != "SYMBOL" and re.fullmatch(r"[A-Z0-9_&-]+", symbol):
             symbols.add(symbol)
     if not symbols:
         raise ValueError("GitHub F&O CSV contained no usable stock symbols")
@@ -131,11 +132,13 @@ def load_equity_fno_universe() -> dict[str, Any]:
 
     try:
         github = _download_github_symbols()
-        for symbol in github["symbols"]:
-            yahoo_underlying = GITHUB_YAHOO_ALIASES.get(symbol, symbol)
-            unresolved = "_" in symbol and symbol not in GITHUB_YAHOO_ALIASES
-            merged[symbol] = {
-                "symbol": symbol,
+        for source_symbol in github["symbols"]:
+            yahoo_underlying = GITHUB_YAHOO_ALIASES.get(source_symbol, source_symbol)
+            unresolved = "_" in source_symbol and source_symbol not in GITHUB_YAHOO_ALIASES
+            canonical_symbol = yahoo_underlying if not unresolved else source_symbol
+            merged[canonical_symbol] = {
+                "symbol": canonical_symbol,
+                "source_symbol": source_symbol,
                 "yahoo_symbol_candidate": None if unresolved else f"{yahoo_underlying}.NS",
                 "membership_sources": ["GitHub"],
                 "mapping_status": "unresolved_github_sanitization" if unresolved else "candidate_not_yahoo_verified",
