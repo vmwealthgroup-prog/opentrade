@@ -137,7 +137,30 @@ def test_github_sanitized_symbols_are_not_guessed_as_yahoo_tickers(monkeypatch):
     )
     result = universe.load_equity_fno_universe()
     by_symbol = {item["symbol"]: item for item in result["symbols"]}
-    assert by_symbol["BAJAJ_AUTO"]["yahoo_symbol_candidate"] == "BAJAJ-AUTO.NS"
-    assert by_symbol["M_M"]["yahoo_symbol_candidate"] == "M&M.NS"
+    assert by_symbol["BAJAJ-AUTO"]["yahoo_symbol_candidate"] == "BAJAJ-AUTO.NS"
+    assert by_symbol["BAJAJ-AUTO"]["source_symbol"] == "BAJAJ_AUTO"
+    assert by_symbol["M&M"]["yahoo_symbol_candidate"] == "M&M.NS"
+    assert by_symbol["M&M"]["source_symbol"] == "M_M"
     assert by_symbol["UNKNOWN_CO"]["yahoo_symbol_candidate"] is None
     assert by_symbol["UNKNOWN_CO"]["mapping_status"] == "unresolved_github_sanitization"
+
+
+def test_github_csv_parser_accepts_sanitized_underscore_symbols(monkeypatch):
+    import json
+    from app import universe
+
+    release = {
+        "tag_name": "latest",
+        "published_at": "2026-12-01T00:00:00Z",
+        "assets": [{
+            "name": "derivatives_symbols.218.csv",
+            "browser_download_url": "https://example.test/list.csv",
+        }],
+    }
+    responses = [
+        json.dumps(release).encode(),
+        b"Sr. No.,Symbol\\n1,BAJAJ_AUTO\\n2,M_M\\n3,RELIANCE\\n",
+    ]
+    monkeypatch.setattr(universe, "_read_url", lambda *args, **kwargs: responses.pop(0))
+    result = universe._download_github_symbols()
+    assert result["symbols"] == ["BAJAJ_AUTO", "M_M", "RELIANCE"]
