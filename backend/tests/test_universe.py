@@ -159,7 +159,7 @@ def test_github_csv_parser_accepts_sanitized_underscore_symbols(monkeypatch):
     }
     responses = [
         json.dumps(release).encode(),
-        b"Sr. No.,Symbol\\n1,BAJAJ_AUTO\\n2,M_M\\n3,RELIANCE\\n",
+        b"Sr. No.,Symbol\n1,BAJAJ_AUTO\n2,M_M\n3,RELIANCE\n",
     ]
     monkeypatch.setattr(universe, "_read_url", lambda *args, **kwargs: responses.pop(0))
     result = universe._download_github_symbols()
