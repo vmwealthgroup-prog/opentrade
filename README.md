@@ -2,6 +2,33 @@
 
 Research-first market intelligence and signal-scanning platform for NSE F&O equities.
 
+## Frontend dashboard
+
+A Next.js + TypeScript + Tailwind dashboard is available in `frontend/`. It displays API status, F&O universe size, verified scan counts, bullish/bearish setups, reference entry/stop/target levels, and per-symbol data errors. It is research-only and does not place orders.
+
+### Run the frontend (Windows PowerShell)
+
+```powershell
+cd frontend
+Copy-Item .env.local.example .env.local
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`. Keep the backend running separately at `http://127.0.0.1:8010`.
+
+### Run the backend (Windows PowerShell)
+
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\\.venv\\Scripts\\Activate.ps1
+python -m pip install -r requirements.txt
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8010
+```
+
+The backend allows read-only GET/OPTIONS requests from the local frontend origins on port 3000.
+
 ## Current scope
 - Yahoo Finance market-data adapter (indicative data; not an exchange/broker feed).
 - Completed 5-minute candle processing; candles older than 20 minutes are rejected as stale.
