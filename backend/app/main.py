@@ -7,11 +7,19 @@ import pandas as pd
 import yfinance as yf
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.universe import load_equity_fno_universe
 
 load_dotenv()
 app = FastAPI(title="VM VIRA ALGO API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_credentials=False,
+    allow_methods=["GET", "OPTIONS"],
+    allow_headers=["*"],
+)
 IST = "Asia/Kolkata"
 INTERVAL = "5m"
 CANDLE = pd.Timedelta(minutes=5)
